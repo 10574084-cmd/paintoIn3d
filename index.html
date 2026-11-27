@@ -16,6 +16,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .group{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.group button{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.emoji{font-size:21px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.tools button{flex:1;min-width:56px}
 #viewport{position:relative;min-width:0;background:radial-gradient(ellipse at 50% 40%,#343a48,#1a1d24 70%)}canvas{display:block;width:100%;height:100%}
+#easyPanel{position:absolute;inset:0;z-index:5;background:#17191fee;display:grid;place-items:center;padding:18px}#easyPanel[hidden]{display:none}.easyCard{width:min(900px,100%);max-height:100%;overflow:auto;background:#242a35;border:1px solid #53617b;border-radius:16px;padding:16px;box-shadow:0 20px 70px #0009}.easyHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.easyHead b{font-size:19px}.easyCard #sketchCanvas{width:100%;height:auto;aspect-ratio:900/560;background:#fff;border:2px dashed #8290a8;border-radius:10px;touch-action:none;cursor:crosshair}.easyActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.easyActions label{display:flex;align-items:center;gap:7px;color:var(--muted)}.easyActions input[type=range]{width:110px}.easyActions input[type=color]{width:40px;height:32px}
 .hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#17191fd9;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--muted);font-size:12px;white-space:nowrap;pointer-events:none}
 #toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#30394c;padding:9px 14px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none}
 .field{margin:13px 0}.field label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:6px}
@@ -31,7 +32,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=text],select{
 </script>
 </head>
 <body>
-<header><div class="logo">◈ PAINT <span>3D</span></div><div class="sub">Studio · browser 3D editor</div><div style="margin-left:auto" class="row"><button id="save">Save scene</button><button id="export">Export GLB</button></div></header>
+<header><div class="logo">◈ PAINT <span>3D</span></div><div class="sub">Studio · browser 3D editor</div><div style="margin-left:auto" class="row"><button id="easyMode">Easy mode ✨</button><button id="save">Save scene</button><button id="export">Export GLB</button></div></header>
 <main>
 <aside class="left">
 <h3>Create object</h3>
@@ -52,6 +53,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=text],select{
 <button data-shape="Ring"><span class="emoji">⭕</span>Ring</button>
 <button data-shape="Pyramid"><span class="emoji">🔻</span>Pyramid</button>
 <button data-shape="Tube"><span class="emoji">🧪</span>Tube</button>
+<button data-shape="Heart"><span class="emoji">❤️</span>Heart</button>
+<button data-shape="Star"><span class="emoji">⭐</span>Star</button>
+<button data-shape="HexPrism"><span class="emoji">⬡</span>Hex prism</button>
+<button data-shape="TriPrism"><span class="emoji">🔺</span>Tri prism</button>
+<button data-shape="TorusKnot"><span class="emoji">🪢</span>Knot</button>
 </div>
 <h3>Transform</h3>
 <div class="tools"><button id="move" class="active" title="Move">↔ Move</button><button id="rotate" title="Rotate">⟳</button><button id="scale" title="Scale">⤢</button></div>
@@ -59,7 +65,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=text],select{
 <h3>Scene objects</h3><div id="objectList"></div>
 <div class="section"><button id="delete" class="wide">Delete selected</button><button id="resetView" class="wide">Reset camera view</button></div>
 </aside>
-<section id="viewport"><div id="toast"></div><div class="hint">Drag to orbit · Scroll to zoom · WASD move · Space up · M down · Select an object to edit</div></section>
+<section id="viewport"><div id="toast"></div><div id="easyPanel" hidden><div class="easyCard"><div class="easyHead"><div><b>Easy 3D drawing</b><div class="muted">Draw a closed outline. Paint 3D will turn it into a rounded 3D object.</div></div><button id="closeEasy">Back to Pro</button></div><canvas id="sketchCanvas" width="900" height="560"></canvas><div class="easyActions"><label>Color <input id="sketchColor" type="color" value="#f08a45"></label><label>Depth <input id="sketchDepth" type="range" min=".15" max="1.8" step=".05" value=".65"></label><button id="clearSketch">Clear</button><button id="make3d" class="active">Make it 3D ✨</button></div><div class="muted">Draw simple shapes such as a heart, star, cloud or toy. The outline closes automatically.</div></div></div><div class="hint">Drag to orbit · Scroll to zoom · WASD move · Space up · M down · Select an object to edit</div></section>
 <aside class="right">
 <h3>Object properties</h3>
 <div class="field"><label>Object name</label><input id="objName" type="text" placeholder="Select an object"></div>
@@ -121,6 +127,37 @@ let selected=null,objects=[],history=[];
 const $=s=>document.querySelector(s);
 function toast(msg){const t=$('#toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity=0,1700)}
 function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.35,metalness:.15})}
+function heartOutline(){const s=new THREE.Shape();s.moveTo(0,-.55);s.bezierCurveTo(-1.35,.2,-.8,1.2,0,.62);s.bezierCurveTo(.8,1.2,1.35,.2,0,-.55);return s}
+function starOutline(){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?1:.45,x=Math.cos(a)*r,y=Math.sin(a)*r;if(i===0)s.moveTo(x,y);else s.lineTo(x,y)}s.closePath();return s}
+function makeExtruded(shape){const g=new THREE.ExtrudeGeometry(shape,{depth:.45,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.07,bevelThickness:.07});g.computeBoundingBox();const p=g.boundingBox.getCenter(new THREE.Vector3());g.translate(-p.x,-p.y,-p.z);return g}
+
+const easyPanel=$('#easyPanel'),sketchCanvas=$('#sketchCanvas'),sketchCtx=sketchCanvas.getContext('2d');
+let sketchPoints=[],isSketching=false;
+function clearSketch(){sketchPoints=[];sketchCtx.fillStyle='#fff';sketchCtx.fillRect(0,0,sketchCanvas.width,sketchCanvas.height);sketchCtx.strokeStyle='#252a34';sketchCtx.lineWidth=8;sketchCtx.lineCap='round';sketchCtx.lineJoin='round'}
+clearSketch();
+function sketchPoint(e){const r=sketchCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*sketchCanvas.width/r.width,y:(e.clientY-r.top)*sketchCanvas.height/r.height}}
+sketchCanvas.addEventListener('pointerdown',e=>{isSketching=true;sketchCanvas.setPointerCapture(e.pointerId);const p=sketchPoint(e);sketchPoints=[p];sketchCtx.beginPath();sketchCtx.moveTo(p.x,p.y)});
+sketchCanvas.addEventListener('pointermove',e=>{if(!isSketching)return;const p=sketchPoint(e);sketchPoints.push(p);sketchCtx.lineTo(p.x,p.y);sketchCtx.stroke()});
+function endSketch(){isSketching=false}
+sketchCanvas.addEventListener('pointerup',endSketch);sketchCanvas.addEventListener('pointercancel',endSketch);
+$('#clearSketch').onclick=clearSketch;
+$('#easyMode').onclick=()=>{easyPanel.hidden=false;transform.detach();orbit.enabled=false;clearSketch()};
+$('#closeEasy').onclick=()=>{easyPanel.hidden=true;orbit.enabled=true;select(selected)};
+$('#make3d').onclick=()=>{
+ if(sketchPoints.length<12){toast('Draw a bigger outline first');return}
+ const sampled=sketchPoints.filter((p,i)=>i===0||i===sketchPoints.length-1||i%Math.max(1,Math.floor(sketchPoints.length/180))===0);
+ const minX=Math.min(...sampled.map(p=>p.x)),maxX=Math.max(...sampled.map(p=>p.x)),minY=Math.min(...sampled.map(p=>p.y)),maxY=Math.max(...sampled.map(p=>p.y));
+ if(maxX-minX<20||maxY-minY<20){toast('Make the drawing a little bigger');return}
+ const shape=new THREE.Shape();
+ sampled.forEach((p,i)=>{const x=((p.x-minX)/(maxX-minX)-.5)*2.2,y=(.5-(p.y-minY)/(maxY-minY))*2.2;if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y)});
+ shape.closePath();
+ const depth=+$('#sketchDepth').value;
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.09,bevelThickness:.09,curveSegments:8});
+ geometry.computeBoundingBox();const center=geometry.boundingBox.getCenter(new THREE.Vector3());geometry.translate(-center.x,-center.y,-center.z);
+ const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:$('#sketchColor').value,roughness:.27,metalness:.08}));
+ mesh.name='My 3D drawing '+(objects.length+1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.set(0,0,0);scene.add(mesh);objects.push(mesh);select(mesh);saveHistory();easyPanel.hidden=true;orbit.enabled=true;toast('Your drawing is now 3D!');
+};
+
 function addShape(type){
  let geo;switch(type){case'Box':geo=new THREE.BoxGeometry(1.6,1.6,1.6);break;case'Sphere':geo=new THREE.SphereGeometry(.9,64,48);break;case'Cylinder':geo=new THREE.CylinderGeometry(.75,.75,1.8,48);break;case'Cone':geo=new THREE.ConeGeometry(.9,1.8,48);break;case'Torus':geo=new THREE.TorusGeometry(.8,.28,24,80);break;
  case'Tetrahedron':geo=new THREE.TetrahedronGeometry(1.05,0);break;
@@ -133,6 +170,10 @@ function addShape(type){
  case'Ring':geo=new THREE.RingGeometry(.45,.95,64);break;
  case'Pyramid':geo=new THREE.ConeGeometry(1,1.7,4);break;
  case'Tube':geo=new THREE.CylinderGeometry(.55,.55,1.8,32,1,true);break;
+ case'HexPrism':geo=new THREE.CylinderGeometry(.9,.9,1.5,6,1);break;
+ case'TriPrism':geo=new THREE.CylinderGeometry(.9,.9,1.5,3,1);break;
+ case'Heart':geo=makeExtruded(heartOutline());break;
+ case'Star':geo=makeExtruded(starOutline());break;
  default:geo=new THREE.IcosahedronGeometry(1,2)}
  const mesh=new THREE.Mesh(geo,mat('#6d91ff'));mesh.name=type+' '+(objects.length+1);mesh.position.set((Math.random()-.5)*2,0,0);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);objects.push(mesh);select(mesh);refreshList();saveHistory();
 }
