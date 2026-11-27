@@ -59,7 +59,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=text],select{
 <h3>Scene objects</h3><div id="objectList"></div>
 <div class="section"><button id="delete" class="wide">Delete selected</button><button id="resetView" class="wide">Reset camera view</button></div>
 </aside>
-<section id="viewport"><div id="toast"></div><div class="hint">Drag to orbit · Scroll to zoom · Select an object to edit · Use the gizmo to transform</div></section>
+<section id="viewport"><div id="toast"></div><div class="hint">Drag to orbit · Scroll to zoom · WASD move · Space up · M down · Select an object to edit</div></section>
 <aside class="right">
 <h3>Object properties</h3>
 <div class="field"><label>Object name</label><input id="objName" type="text" placeholder="Select an object"></div>
@@ -96,6 +96,21 @@ const scene=new THREE.Scene(); scene.background=new THREE.Color('#ffffff');
 const camera=new THREE.PerspectiveCamera(45,1,.1,1000);camera.position.set(7,6,9);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.prepend(renderer.domElement);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;
+// Free-fly camera controls: WASD on the horizontal plane, Space up, M down.
+const cameraKeys=new Set();
+const cameraClock=new THREE.Clock();
+const movementSpeed=5;
+function isTypingTarget(target){return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))}
+window.addEventListener('keydown',e=>{
+ if(isTypingTarget(e.target))return;
+ const k=e.key.toLowerCase();
+ if(['w','a','s','d',' ','m'].includes(k)){
+  cameraKeys.add(k);
+  if(k===' '||k==='m')e.preventDefault();
+ }
+});
+window.addEventListener('keyup',e=>cameraKeys.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>cameraKeys.clear());
 const hemi=new THREE.HemisphereLight(0xdce8ff,0x514638,1.5);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xfff0d9,3);key.position.set(5,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbcff,1.2);fill.position.set(-6,4,-5);scene.add(fill);
@@ -176,7 +191,23 @@ $('#import').onclick=()=>$('#file').click();$('#file').onchange=async e=>{const 
 $('#resetView').onclick=()=>{camera.position.set(7,6,9);orbit.target.set(0,0,0);orbit.update()};
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();
+function moveCamera(delta){
+ const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+ const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+ const movement=new THREE.Vector3();
+ if(cameraKeys.has('w'))movement.add(forward);
+ if(cameraKeys.has('s'))movement.sub(forward);
+ if(cameraKeys.has('d'))movement.add(right);
+ if(cameraKeys.has('a'))movement.sub(right);
+ if(cameraKeys.has(' '))movement.y+=1;
+ if(cameraKeys.has('m'))movement.y-=1;
+ if(movement.lengthSq()>0){
+  movement.normalize().multiplyScalar(movementSpeed*delta);
+  camera.position.add(movement);
+  orbit.target.add(movement);
+ }
+}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(cameraClock.getDelta(),.05);moveCamera(delta);orbit.update();renderer.render(scene,camera)}animate();
 saveHistory();
 </script>
 </body></html>
