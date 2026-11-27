@@ -196,18 +196,33 @@ function setScaleAxis(axis,value){
 }
 [['sx','x'],['sy','y'],['sz','z']].forEach(([id,a])=>$('#'+id).oninput=e=>setScaleAxis(a,e.target.value));
 $('#png').onclick=()=>{
- if(!selected){toast('Select an object first');return}
- const bg=scene.background,gv=ground.visible,grv=grid.visible,pos=camera.position.clone(),target=orbit.target.clone(),aspect=camera.aspect;
- const size=renderer.getSize(new THREE.Vector2()),fov=camera.fov;
- const center=new THREE.Box3().setFromObject(selected).getCenter(new THREE.Vector3()),dims=new THREE.Box3().setFromObject(selected).getSize(new THREE.Vector3());
- scene.background=null;ground.visible=false;grid.visible=false;
- camera.position.copy(center.clone().add(new THREE.Vector3(1,.8,1).normalize().multiplyScalar(Math.max(dims.x,dims.y,dims.z,1)*3.2)));
- camera.lookAt(center);camera.aspect=1;camera.fov=35;camera.updateProjectionMatrix();orbit.enabled=false;
- renderer.setSize(1200,1200,false);renderer.setClearColor(0x000000,0);renderer.render(scene,camera);
+ const previousSelected=selected;
+ const wasOrbitEnabled=orbit.enabled;
+ const oldSize=renderer.getSize(new THREE.Vector2());
+ const oldPixelRatio=renderer.getPixelRatio();
+ const oldAspect=camera.aspect;
+ // Detach the transform gizmo so its red/green/blue handles never appear in the exported image.
+ transform.detach();
+ orbit.enabled=false;
+ const exportWidth=1600;
+ const exportHeight=Math.round(exportWidth/oldAspect);
+ renderer.setPixelRatio(1);
+ renderer.setSize(exportWidth,exportHeight,false);
+ camera.aspect=exportWidth/exportHeight;
+ camera.updateProjectionMatrix();
+ renderer.render(scene,camera);
  renderer.domElement.toBlob(blob=>{
-  if(blob)download(blob,(selected.name||'object').replace(/[^a-z0-9_-]/gi,'_')+'.png');
-  scene.background=bg;ground.visible=gv;grid.visible=grv;camera.position.copy(pos);camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix();orbit.target.copy(target);orbit.enabled=true;renderer.setSize(size.x,size.y);renderer.setClearColor(0xffffff,1);
+  if(blob)download(blob,'paint3d-scene.png');
+  else toast('PNG export failed');
+  renderer.setSize(oldSize.x,oldSize.y,false);
+  renderer.setPixelRatio(oldPixelRatio);
+  camera.aspect=oldAspect;
+  camera.updateProjectionMatrix();
+  if(previousSelected)transform.attach(previousSelected);
+  orbit.enabled=wasOrbitEnabled;
+  renderer.render(scene,camera);
  },'image/png');
+ toast('Exporting full scene...');
 };
 $('#importImage').onclick=()=>$('#imageFile').click();
 $('#imageFile').onchange=async e=>{
