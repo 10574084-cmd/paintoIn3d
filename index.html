@@ -67,7 +67,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=text],select{
 <h3>Scene objects</h3><div id="objectList"></div>
 <div class="section"><button id="delete" class="wide">Delete selected</button><button id="resetView" class="wide">Reset camera view</button></div>
 </aside>
-<section id="viewport"><div id="toast"></div><div id="paint2d" hidden><div class="p2-window"><div class="p2-title"><span>🖌 Paint 2D - Classic (2000)</span><button id="p2Close">✕</button></div><div class="p2-menubar"><span>File</span><span>Edit</span><span>View</span><span>Image</span><span>Colors</span><span>Help</span></div><div class="p2-toolbar"><div class="p2-tools"><button data-p2tool="pencil" class="selected">✏️ Pencil</button><button data-p2tool="brush">🖌 Brush</button><button data-p2tool="eraser">▰ Eraser</button><button data-p2tool="line">／ Line</button><button data-p2tool="rect">□ Rectangle</button><button data-p2tool="ellipse">◯ Ellipse</button></div><div class="p2-options"><label>Color <input id="p2Color" type="color" value="#000000"></label><label>Size <input id="p2Size" type="range" min="1" max="40" value="4"><span id="p2SizeVal">4</span></label><button id="p2Undo">↶ Undo</button><button id="p2Redo">↷ Redo</button><button id="p2Clear">Clear</button><button id="p2Import">Open PNG</button><input id="p2ImageFile" type="file" accept="image/png,image/*" hidden><button id="p2Save">Save transparent PNG</button></div></div><div class="p2-work"><div class="p2-palette" id="p2Palette"></div><div class="p2-canvaswrap"><canvas id="p2Canvas" width="2000" height="1400"></canvas></div></div><div class="p2-status">Canvas: 2000 × 1400 px · Classic Paint-style drawing · Undo/Redo</div></div></div><div id="easyPanel" hidden><div class="easyCard"><div class="easyHead"><div><b>Easy 3D drawing</b><div class="muted">Draw a closed outline. Paint 3D will turn it into a rounded 3D object.</div></div><button id="closeEasy">Back to Pro</button></div><canvas id="sketchCanvas" width="900" height="560"></canvas><div class="easyActions"><label>Color <input id="sketchColor" type="color" value="#f08a45"></label><label>Depth <input id="sketchDepth" type="range" min=".15" max="1.8" step=".05" value=".65"></label><button id="clearSketch">Clear</button><button id="make3d" class="active">Make it 3D ✨</button></div><div class="muted">Draw simple shapes such as a heart, star, cloud or toy. The outline closes automatically.</div></div></div><div class="hint">Drag to orbit · Scroll to zoom · WASD move · Space up · M down · Select an object to edit</div></section>
+<section id="viewport"><div id="toast"></div><div id="paint2d" hidden><div class="p2-window"><div class="p2-title"><span>🖌 Paint 2D - Classic (2000)</span><button id="p2Close">✕</button></div><div class="p2-menubar"><span>File</span><span>Edit</span><span>View</span><span>Image</span><span>Colors</span><span>Help</span></div><div class="p2-toolbar"><div class="p2-tools"><button data-p2tool="pencil" class="selected">✏️ Pencil</button><button data-p2tool="select">▧ Select</button><button data-p2tool="brush">🖌 Brush</button><button data-p2tool="eraser">▰ Eraser</button><button data-p2tool="line">／ Line</button><button data-p2tool="rect">□ Rectangle</button><button data-p2tool="ellipse">◯ Ellipse</button></div><div class="p2-options"><label>Color <input id="p2Color" type="color" value="#000000"></label><label>Size <input id="p2Size" type="range" min="1" max="40" value="4"><span id="p2SizeVal">4</span></label><button id="p2Undo">↶ Undo</button><button id="p2Redo">↷ Redo</button><button id="p2Clear">Clear</button><button id="p2Import">Open PNG</button><input id="p2ImageFile" type="file" accept="image/png,image/*" hidden><button id="p2Save">Save transparent PNG</button></div></div><div class="p2-work"><div class="p2-palette" id="p2Palette"></div><div class="p2-canvaswrap"><canvas id="p2Canvas" width="2000" height="1400"></canvas></div></div><div class="p2-status">Canvas: 2000 × 1400 px · Classic Paint-style drawing · Undo/Redo</div></div></div><div id="easyPanel" hidden><div class="easyCard"><div class="easyHead"><div><b>Easy 3D drawing</b><div class="muted">Draw a closed outline. Paint 3D will turn it into a rounded 3D object.</div></div><button id="closeEasy">Back to Pro</button></div><canvas id="sketchCanvas" width="900" height="560"></canvas><div class="easyActions"><label>Color <input id="sketchColor" type="color" value="#f08a45"></label><label>Depth <input id="sketchDepth" type="range" min=".15" max="1.8" step=".05" value=".65"></label><button id="clearSketch">Clear</button><button id="make3d" class="active">Make it 3D ✨</button></div><div class="muted">Draw simple shapes such as a heart, star, cloud or toy. The outline closes automatically.</div></div></div><div class="hint">Drag to orbit · Scroll to zoom · WASD move · Space up · M down · Select an object to edit</div></section>
 <aside class="right">
 <h3>Object properties</h3>
 <div class="field"><label>Object name</label><input id="objName" type="text" placeholder="Select an object"></div>
@@ -135,9 +135,9 @@ function makeExtruded(shape){const g=new THREE.ExtrudeGeometry(shape,{depth:.45,
 
 
 const p2=$('#paint2d'),p2Canvas=$('#p2Canvas'),p2ctx=p2Canvas.getContext('2d',{willReadFrequently:true});
-let p2Tool='pencil',p2Drawing=false,p2Start=null,p2Snapshot=null,p2Undo=[],p2Redo=[];
+let p2Tool='pencil',p2Drawing=false,p2Start=null,p2Snapshot=null,p2Undo=[],p2Redo=[],p2Selection=null,p2Moving=false,p2MoveImage=null,p2MoveOffset={x:0,y:0};
 function p2SaveState(stack){stack.push(p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height));if(stack.length>35)stack.shift()}
-function p2RestoreState(stack,other){if(!stack.length)return;other.push(p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height));p2ctx.putImageData(stack.pop(),0,0)}
+function p2RestoreState(stack,other){if(!stack.length)return;other.push(p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height));p2ctx.putImageData(stack.pop(),0,0);p2Selection=null;p2Moving=false}
 p2ctx.clearRect(0,0,p2Canvas.width,p2Canvas.height);p2SaveState(p2Undo);
 $('#paint2dOpen').onclick=()=>{p2.hidden=false;transform.detach();orbit.enabled=false};
 $('#p2Close').onclick=()=>{p2.hidden=true;orbit.enabled=true;select(selected)};
@@ -147,17 +147,43 @@ p2Colors.forEach(col=>{const b=document.createElement('button');b.style.backgrou
 $('#p2Size').oninput=e=>$('#p2SizeVal').textContent=e.target.value;
 function p2Pos(e){const r=p2Canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*p2Canvas.width/r.width,y:(e.clientY-r.top)*p2Canvas.height/r.height}}
 function p2Style(){p2ctx.globalCompositeOperation=p2Tool==='eraser'?'destination-out':'source-over';p2ctx.lineWidth=+$('#p2Size').value;p2ctx.lineCap='round';p2ctx.lineJoin='round';p2ctx.strokeStyle=$('#p2Color').value;p2ctx.fillStyle=$('#p2Color').value}
-p2Canvas.addEventListener('pointerdown',e=>{p2SaveState(p2Undo);p2Redo=[];p2Drawing=true;p2Canvas.setPointerCapture(e.pointerId);p2Start=p2Pos(e);p2Snapshot=p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height);p2Style();if(p2Tool==='pencil'||p2Tool==='brush'||p2Tool==='eraser'){p2ctx.beginPath();p2ctx.moveTo(p2Start.x,p2Start.y);p2ctx.lineTo(p2Start.x+.1,p2Start.y+.1);p2ctx.stroke()}});
-p2Canvas.addEventListener('pointermove',e=>{if(!p2Drawing)return;const p=p2Pos(e);p2Style();if(p2Tool==='pencil'||p2Tool==='brush'||p2Tool==='eraser'){p2ctx.lineWidth=p2Tool==='pencil'?Math.min(3,+$('#p2Size').value):+$('#p2Size').value;p2ctx.lineTo(p.x,p.y);p2ctx.stroke()}else{p2ctx.putImageData(p2Snapshot,0,0);p2ctx.beginPath();if(p2Tool==='line'){p2ctx.moveTo(p2Start.x,p2Start.y);p2ctx.lineTo(p.x,p.y);p2ctx.stroke()}else if(p2Tool==='rect'){p2ctx.strokeRect(p2Start.x,p2Start.y,p.x-p2Start.x,p.y-p2Start.y)}else if(p2Tool==='ellipse'){p2ctx.ellipse((p.x+p2Start.x)/2,(p.y+p2Start.y)/2,Math.abs(p.x-p2Start.x)/2,Math.abs(p.y-p2Start.y)/2,0,0,Math.PI*2);p2ctx.stroke()}}});
-function p2End(){if(!p2Drawing)return;p2Drawing=false}
+function p2InsideSelection(p){return p2Selection&&p.x>=p2Selection.x&&p.y>=p2Selection.y&&p.x<=p2Selection.x+p2Selection.w&&p.y<=p2Selection.y+p2Selection.h}
+function p2DrawSelection(){if(!p2Selection)return;p2ctx.save();p2ctx.globalCompositeOperation='source-over';p2ctx.strokeStyle='#1683ff';p2ctx.lineWidth=3;p2ctx.setLineDash([12,8]);p2ctx.strokeRect(p2Selection.x,p2Selection.y,p2Selection.w,p2Selection.h);p2ctx.restore()}
+p2Canvas.addEventListener('pointerdown',e=>{
+ const p=p2Pos(e);p2Start=p;
+ if(p2Tool==='select'){
+  p2Drawing=true;p2Canvas.setPointerCapture(e.pointerId);
+  if(p2InsideSelection(p)){
+   p2SaveState(p2Undo);p2Redo=[];
+   const sel=p2Selection;p2MoveImage=document.createElement('canvas');p2MoveImage.width=Math.max(1,Math.round(sel.w));p2MoveImage.height=Math.max(1,Math.round(sel.h));
+   p2MoveImage.getContext('2d').drawImage(p2Canvas,sel.x,sel.y,sel.w,sel.h,0,0,p2MoveImage.width,p2MoveImage.height);
+   p2ctx.clearRect(sel.x,sel.y,sel.w,sel.h);p2Snapshot=p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height);
+   p2MoveOffset={x:p.x-sel.x,y:p.y-sel.y};p2Moving=true;
+  }else{p2Selection=null;p2Moving=false;p2Snapshot=p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height)}
+  return;
+ }
+ p2SaveState(p2Undo);p2Redo=[];p2Drawing=true;p2Canvas.setPointerCapture(e.pointerId);p2Snapshot=p2ctx.getImageData(0,0,p2Canvas.width,p2Canvas.height);p2Style();
+ if(p2Tool==='pencil'||p2Tool==='brush'||p2Tool==='eraser'){p2ctx.beginPath();p2ctx.moveTo(p2Start.x,p2Start.y);p2ctx.lineTo(p2Start.x+.1,p2Start.y+.1);p2ctx.stroke()}
+});
+p2Canvas.addEventListener('pointermove',e=>{
+ if(!p2Drawing)return;const p=p2Pos(e);
+ if(p2Tool==='select'){
+  p2ctx.putImageData(p2Snapshot,0,0);
+  if(p2Moving&&p2MoveImage){p2Selection.x=p.x-p2MoveOffset.x;p2Selection.y=p.y-p2MoveOffset.y;p2ctx.drawImage(p2MoveImage,p2Selection.x,p2Selection.y)}
+  else{p2Selection={x:Math.min(p2Start.x,p.x),y:Math.min(p2Start.y,p.y),w:Math.abs(p.x-p2Start.x),h:Math.abs(p.y-p2Start.y)}}
+  p2DrawSelection();return;
+ }
+ p2Style();if(p2Tool==='pencil'||p2Tool==='brush'||p2Tool==='eraser'){p2ctx.lineWidth=p2Tool==='pencil'?Math.min(3,+$('#p2Size').value):+$('#p2Size').value;p2ctx.lineTo(p.x,p.y);p2ctx.stroke()}else{p2ctx.putImageData(p2Snapshot,0,0);p2ctx.beginPath();if(p2Tool==='line'){p2ctx.moveTo(p2Start.x,p2Start.y);p2ctx.lineTo(p.x,p.y);p2ctx.stroke()}else if(p2Tool==='rect'){p2ctx.strokeRect(p2Start.x,p2Start.y,p.x-p2Start.x,p.y-p2Start.y)}else if(p2Tool==='ellipse'){p2ctx.ellipse((p.x+p2Start.x)/2,(p.y+p2Start.y)/2,Math.abs(p.x-p2Start.x)/2,Math.abs(p.y-p2Start.y)/2,0,0,Math.PI*2);p2ctx.stroke()}}
+});
+function p2End(){if(!p2Drawing)return;p2Drawing=false;if(p2Tool==='select'){if(p2Moving&&p2MoveImage){p2ctx.drawImage(p2MoveImage,p2Selection.x,p2Selection.y);p2MoveImage=null;p2Moving=false}if(p2Selection&&(p2Selection.w<2||p2Selection.h<2))p2Selection=null;if(p2Selection)p2DrawSelection()}}
 p2Canvas.addEventListener('pointerup',p2End);p2Canvas.addEventListener('pointercancel',p2End);
 $('#p2Undo').onclick=()=>p2RestoreState(p2Undo,p2Redo);
 $('#p2Redo').onclick=()=>p2RestoreState(p2Redo,p2Undo);
-$('#p2Clear').onclick=()=>{p2SaveState(p2Undo);p2ctx.clearRect(0,0,p2Canvas.width,p2Canvas.height);p2Redo=[]};
+$('#p2Clear').onclick=()=>{p2SaveState(p2Undo);p2ctx.clearRect(0,0,p2Canvas.width,p2Canvas.height);p2Redo=[];p2Selection=null};
 $('#p2Import').onclick=()=>$('#p2ImageFile').click();
 $('#p2ImageFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{p2SaveState(p2Undo);p2ctx.clearRect(0,0,p2Canvas.width,p2Canvas.height);const scale=Math.min(p2Canvas.width/img.width,p2Canvas.height/img.height),w=img.width*scale,h=img.height*scale;p2ctx.globalCompositeOperation='source-over';p2ctx.drawImage(img,(p2Canvas.width-w)/2,(p2Canvas.height-h)/2,w,h);p2Redo=[];URL.revokeObjectURL(url);toast('PNG imported — keep drawing!')};img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open that image')};img.src=url;e.target.value=''};
 $('#p2Save').onclick=()=>p2Canvas.toBlob(blob=>{if(blob)download(blob,'paint2d-transparent.png')},'image/png');
-window.addEventListener('keydown',e=>{if(p2.hidden||isTypingTarget(e.target))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();p2RestoreState(p2Undo,p2Redo)}});
+window.addEventListener('keydown',e=>{if(p2.hidden||isTypingTarget(e.target))return;if((e.key==='Delete'||e.key==='Backspace')&&p2Selection){e.preventDefault();p2SaveState(p2Undo);p2Redo=[];p2ctx.clearRect(p2Selection.x,p2Selection.y,p2Selection.w,p2Selection.h);p2Selection=null;return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();p2RestoreState(p2Undo,p2Redo)}});
 
 const easyPanel=$('#easyPanel'),sketchCanvas=$('#sketchCanvas'),sketchCtx=sketchCanvas.getContext('2d');
 let sketchPoints=[],isSketching=false;
