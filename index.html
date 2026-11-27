@@ -55,7 +55,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=text],select{
 </div>
 <h3>Transform</h3>
 <div class="tools"><button id="move" class="active" title="Move">↔ Move</button><button id="rotate" title="Rotate">⟳</button><button id="scale" title="Scale">⤢</button></div>
-<div class="tools"><button id="undo">↶ Undo</button><button id="duplicate">Duplicate</button></div>
+<div class="tools"><button id="undo">↶ Undo</button><button id="duplicate">Duplicate</button><button id="deselect">Deselect</button></div>
 <h3>Scene objects</h3><div id="objectList"></div>
 <div class="section"><button id="delete" class="wide">Delete selected</button><button id="resetView" class="wide">Reset camera view</button></div>
 </aside>
@@ -137,6 +137,7 @@ function addShape(type){
  const mesh=new THREE.Mesh(geo,mat('#6d91ff'));mesh.name=type+' '+(objects.length+1);mesh.position.set((Math.random()-.5)*2,0,0);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);objects.push(mesh);select(mesh);refreshList();saveHistory();
 }
 function select(obj){selected=obj;transform.detach();if(obj)transform.attach(obj);refreshList();syncProps()}
+$('#deselect').onclick=()=>{select(null);toast('Selection cleared')};
 function refreshList(){const list=$('#objectList');list.innerHTML='';objects.forEach(o=>{const b=document.createElement('button');b.className='obj'+(o===selected?' selected':'');b.innerHTML=`◈ <span>${o.name}</span><small>${o.geometry.type.replace('Geometry','')}</small>`;b.onclick=()=>select(o);list.append(b)})}
 function syncProps(){if(!selected){$('#objName').value='';return}$('#objName').value=selected.name;$('#sx').value=selected.scale.x;$('#sy').value=selected.scale.y;$('#sz').value=selected.scale.z;$('#sxVal').textContent=selected.scale.x.toFixed(2);$('#syVal').textContent=selected.scale.y.toFixed(2);$('#szVal').textContent=selected.scale.z.toFixed(2);const m=selected.material;$('#color').value='#'+m.color.getHexString();$('#metal').value=m.metalness??0;$('#rough').value=m.roughness??.5;$('#metalVal').textContent=(m.metalness??0).toFixed(2);$('#roughVal').textContent=(m.roughness??.5).toFixed(2)}
 function saveHistory(){history.push(objects.map(o=>({name:o.name,pos:o.position.toArray(),rot:o.rotation.toArray(),scale:o.scale.toArray(),color:'#'+o.material.color.getHexString()})));if(history.length>30)history.shift()}
